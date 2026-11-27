@@ -1,0 +1,22 @@
+
+# STM32CubeIDE build outputs
+Debug/
+Release/
+build/
+
+# Compiled firmware artifacts
+*.elf
+*.hex
+*.bin
+*.map
+*.o
+
+# IDE workspace metadata
+.metadata/
+
+# macOS files
+.DS_Store
+
+# Logs
+*.log
+
