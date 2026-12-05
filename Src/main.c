@@ -18,12 +18,43 @@
 
 #include <stdint.h>
 
+/* STM32C031C6 peripheral registers */
+
+#define RCC_IOPENR  (*(volatile uint32_t *)0x40021034UL)
+#define GPIOA_MODER (*(volatile uint32_t *)0x50000000UL)
+#define GPIOA_OTYPER (*(volatile uint32_t *)0x50000004UL)
+#define GPIOA_BSRR  (*(volatile uint32_t *)0x50000018UL)
+
+#define LED_PIN 5U
+
+
 #if !defined(__SOFT_FP__) && defined(__ARM_FP)
   #warning "FPU is not initialized, but the project is compiling for an FPU. Please initialize the FPU before use."
 #endif
 
 int main(void)
 {
+
+	/* Enable the clock for GPIO port A */
+	RCC_IOPENR |= (1UL << 0);
+
+	/* Read back the register after enabling the clock */
+	(void)RCC_IOPENR;
+
+
+	/* Clear the two mode bits for PA5 */
+	GPIOA_MODER &= ~(3UL << (LED_PIN * 2U));
+
+	/* Set PA5 to general-purpose output mode: 01 */
+	GPIOA_MODER |= (1UL << (LED_PIN * 2U));
+
+	/* Configure PA5 as push-pull output */
+	GPIOA_OTYPER &= ~(1UL << LED_PIN);
+
+
+	/* Drive PA5 HIGH */
+	GPIOA_BSRR = (1UL << LED_PIN);
+
     /* Loop forever */
 	for(;;);
 }
