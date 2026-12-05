@@ -1,0 +1,19 @@
+
+# Generated build directories
+Debug/
+Release/
+build/
+
+# Compiled outputs
+*.o
+*.elf
+*.hex
+*.bin
+*.map
+
+# IDE workspace metadata
+.metadata/
+
+# macOS
+.DS_Store
+
