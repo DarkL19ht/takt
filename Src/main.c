@@ -25,23 +25,49 @@
 #define GPIOA_OTYPER (*(volatile uint32_t *)0x50000004UL)
 #define GPIOA_BSRR  (*(volatile uint32_t *)0x50000018UL)
 
+/* ARM Cortex-M0+ SysTick registers */
+
+#define SYST_CSR (*(volatile uint32_t *)0xE000E010UL)
+#define SYST_RVR (*(volatile uint32_t *)0xE000E014UL)
+#define SYST_CVR (*(volatile uint32_t *)0xE000E018UL)
+
 #define LED_PIN 5U
+
+/* Milliseconds elapsed since SysTick started */
+static volatile uint32_t g_milliseconds = 0U;
+
+/* Called automatically on each SysTick interrupt */
+void SysTick_Handler(void)
+{
+    g_milliseconds++;
+}
+
+
+#define CORE_CLOCK_HZ 12000000UL
+#define TICKS_PER_SECOND 1000UL
+
+static void systick_init(void)
+{
+    /* Disable SysTick before configuration */
+    SYST_CSR = 0U;
+
+    /* Set the reload value for a 1 ms interval */
+    SYST_RVR = (CORE_CLOCK_HZ / TICKS_PER_SECOND) - 1UL;
+
+    /* Clear the current counter */
+    SYST_CVR = 0U;
+
+    /* Enable core clock, interrupt, and counter */
+    SYST_CSR = (1UL << 2) |
+               (1UL << 1) |
+               (1UL << 0);
+}
 
 
 #if !defined(__SOFT_FP__) && defined(__ARM_FP)
   #warning "FPU is not initialized, but the project is compiling for an FPU. Please initialize the FPU before use."
 #endif
 
-
-static void delay_cycles(uint32_t count)
-{
-    volatile uint32_t remaining = count;
-
-    while (remaining > 0U)
-    {
-        remaining--;
-    }
-}
 
 
 int main(void)
@@ -64,20 +90,42 @@ int main(void)
 	GPIOA_OTYPER &= ~(1UL << LED_PIN);
 
 
+	/* Begin with the LED OFF */
+	GPIOA_BSRR = (1UL << (LED_PIN + 16U));
+
+	/* Initialise the millisecond timer */
+	systick_init();
+
+	uint32_t last_toggle_ms = g_milliseconds;
+	uint8_t led_on = 0U;
+
+
+
 
 	while (1)
 	{
-	    // Turn LED ON
-	    GPIOA_BSRR = (1UL << LED_PIN);
+	    uint32_t now = g_milliseconds;
 
-	    // Wait
-	    delay_cycles(1500000U);
+	    if ((uint32_t)(now - last_toggle_ms) >= 1000U)
+	    {
+	        last_toggle_ms = now;
 
-	    // Turn LED OFF
-	    GPIOA_BSRR = (1UL << (LED_PIN + 16U));
+	        led_on = !led_on;
 
-	    // Wait
-	    delay_cycles(1500000U);
+	        if (led_on)
+	        {
+	            GPIOA_BSRR = (1UL << LED_PIN);
+	        }
+	        else
+	        {
+	            GPIOA_BSRR = (1UL << (LED_PIN + 16U));
+	        }
+	    }
+
+	    /* Other work can execute here */
 	}
+
+
+
 
 }
