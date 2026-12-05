@@ -32,6 +32,18 @@
   #warning "FPU is not initialized, but the project is compiling for an FPU. Please initialize the FPU before use."
 #endif
 
+
+static void delay_cycles(uint32_t count)
+{
+    volatile uint32_t remaining = count;
+
+    while (remaining > 0U)
+    {
+        remaining--;
+    }
+}
+
+
 int main(void)
 {
 
@@ -52,9 +64,20 @@ int main(void)
 	GPIOA_OTYPER &= ~(1UL << LED_PIN);
 
 
-	/* Drive PA5 HIGH */
-	GPIOA_BSRR = (1UL << LED_PIN);
 
-    /* Loop forever */
-	for(;;);
+	while (1)
+	{
+	    // Turn LED ON
+	    GPIOA_BSRR = (1UL << LED_PIN);
+
+	    // Wait
+	    delay_cycles(1500000U);
+
+	    // Turn LED OFF
+	    GPIOA_BSRR = (1UL << (LED_PIN + 16U));
+
+	    // Wait
+	    delay_cycles(1500000U);
+	}
+
 }
