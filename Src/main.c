@@ -17,13 +17,8 @@
  */
 
 #include <stdint.h>
+#include "takt_gpio.h"
 
-/* STM32C031C6 peripheral registers */
-
-#define RCC_IOPENR  (*(volatile uint32_t *)0x40021034UL)
-#define GPIOA_MODER (*(volatile uint32_t *)0x50000000UL)
-#define GPIOA_OTYPER (*(volatile uint32_t *)0x50000004UL)
-#define GPIOA_BSRR  (*(volatile uint32_t *)0x50000018UL)
 
 /* ARM Cortex-M0+ SysTick registers */
 
@@ -31,7 +26,6 @@
 #define SYST_RVR (*(volatile uint32_t *)0xE000E014UL)
 #define SYST_CVR (*(volatile uint32_t *)0xE000E018UL)
 
-#define LED_PIN 5U
 
 /* Milliseconds elapsed since SysTick started */
 static volatile uint32_t g_milliseconds = 0U;
@@ -73,25 +67,7 @@ static void systick_init(void)
 int main(void)
 {
 
-	/* Enable the clock for GPIO port A */
-	RCC_IOPENR |= (1UL << 0);
-
-	/* Read back the register after enabling the clock */
-	(void)RCC_IOPENR;
-
-
-	/* Clear the two mode bits for PA5 */
-	GPIOA_MODER &= ~(3UL << (LED_PIN * 2U));
-
-	/* Set PA5 to general-purpose output mode: 01 */
-	GPIOA_MODER |= (1UL << (LED_PIN * 2U));
-
-	/* Configure PA5 as push-pull output */
-	GPIOA_OTYPER &= ~(1UL << LED_PIN);
-
-
-	/* Begin with the LED OFF */
-	GPIOA_BSRR = (1UL << (LED_PIN + 16U));
+	takt_gpio_led_init();
 
 	/* Initialise the millisecond timer */
 	systick_init();
@@ -112,14 +88,7 @@ int main(void)
 
 	        led_on = !led_on;
 
-	        if (led_on)
-	        {
-	            GPIOA_BSRR = (1UL << LED_PIN);
-	        }
-	        else
-	        {
-	            GPIOA_BSRR = (1UL << (LED_PIN + 16U));
-	        }
+	        takt_gpio_led_set(led_on != 0U);
 	    }
 
 	    /* Other work can execute here */

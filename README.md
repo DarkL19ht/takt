@@ -1,108 +1,70 @@
 
-# Takt
-
-Real-Time Embedded Control Platform
-
-## Overview
-
-## Target Hardware
-
-- STM32C031C6
-- ARM Cortex-M0+
-
-## Status
-
-Phase 1: Development environment configured.
-Initial STM32 firmware build successful.
-
-**Real-Time Embedded Control Platform**
-
-Takt is an embedded software engineering project focused on
-real-time firmware, sensor integration, motor control, and
-fault-tolerant embedded systems.
-
-## Planned Technology Stack
-
-- C / C++
-- STM32
-- FreeRTOS
-- STM32CubeIDE
-- Wokwi
-- Git and GitHub
-
-## Milestone 2 — GPIO Heartbeat
-
-Implemented an LED heartbeat using direct STM32 GPIO register
-access and a software delay loop.
-
-Verified:
-- PA5 output configuration
-- GPIO set/reset using BSRR
-- Continuous LED toggling in Wokwi
-- Effect of changing the software delay iteration count
-
-
-## Phase 1E — SysTick-Based Non-Blocking Heartbeat
+## Phase 1F — GPIO Driver Refactoring
 
 ### Objective
 
-Replace the blocking software delay with an interrupt-driven
-timing mechanism using the ARM Cortex-M0+ SysTick timer.
+Improve firmware maintainability by separating hardware-specific
+GPIO operations from the main application.
 
 ### Implementation
 
-- Configured the SysTick timer through memory-mapped registers.
-- Implemented a SysTick interrupt service routine (ISR).
-- Created a volatile 32-bit millisecond counter.
-- Implemented non-blocking LED scheduling.
-- Used GPIOA_BSRR to toggle the onboard LED (PA5).
-- Added unsigned arithmetic to handle timer counter wraparound.
+Created two new files:
 
-### Timing Configuration
+- `Inc/takt_gpio.h`
+- `Src/takt_gpio.c`
 
-- Assumed system clock: 12 MHz
-- Target SysTick interrupt frequency: 1 kHz
-- SysTick reload value: 11,999
-- Target heartbeat toggle interval: 500 ms
-- Target complete LED cycle: 1 second
+The GPIO driver provides two functions:
 
-The timing configuration assumes the STM32 is running at
-12 MHz. Actual timing accuracy must be validated against
-the configured processor clock.
+- `takt_gpio_led_init()` — initialises the onboard LED.
+- `takt_gpio_led_set(bool on)` — controls the LED state.
+
+### Architecture
+
+The application is responsible for deciding when the LED changes
+state.
+
+The GPIO driver is responsible for configuring and controlling
+the STM32 hardware.
+
+This separation reduces hardware-specific dependencies in the
+main application.
+
+### Hardware Configuration
+
+- Microcontroller: STM32C031C6
+- Development board: NUCLEO-C031C6
+- Status LED: LD4
+- GPIO pin: PA5
+- Output configuration: push-pull
+- GPIO control: memory-mapped registers
 
 ### Verification
 
-Tests to complete in Wokwi:
-
-1. Confirm firmware builds without errors.
-2. Confirm the onboard LD4 LED blinks continuously.
-3. Change the toggle interval from 500 ms to 1000 ms.
-4. Confirm the LED changes state less frequently.
-5. Restore the original 500 ms interval.
+- Firmware successfully compiled in STM32CubeIDE.
+- Refactored firmware executed in Wokwi.
+- Onboard LED continued blinking.
+- Heartbeat interval was changed to verify scheduling behaviour.
+- Original 500 ms toggle interval was restored.
 
 ### Engineering Concepts
 
-- Interrupt Service Routines (ISRs)
-- ARM Cortex-M0+ SysTick timer
-- Memory-mapped registers
-- Volatile variables
-- Non-blocking scheduling
-- Unsigned integer wraparound
-- Hardware timer configuration
+- Modular embedded software architecture
+- Header and source file separation
+- Encapsulation of hardware access
+- Reusable driver interfaces
+- Separation of application logic from peripheral control
+- Regression testing
 
 ### Known Limitations
 
-- The application currently uses a simple polling-based
-  cooperative scheduling approach.
-- SysTick timing depends on the actual processor clock.
-- No real-time operating system has been integrated.
-- Scheduling latency and interrupt jitter have not yet
-  been benchmarked.
+- The GPIO driver currently supports only the onboard LED.
+- Register addresses are specific to the STM32C031 family.
+- Hardware behaviour has been validated in simulation,
+  not on a physical development board.
+- Automated unit tests have not yet been added.
 
 ### Next Steps
 
-- Separate GPIO functionality into a reusable driver.
-- Create a dedicated system timer module.
-- Implement a reusable heartbeat scheduler.
-- Add automated tests for scheduling behaviour.
-
+- Extract SysTick configuration into a system timer module.
+- Separate heartbeat scheduling from main.c.
+- Introduce host-based unit testing.
