@@ -17,45 +17,9 @@
  */
 
 #include <stdint.h>
+#include <stdbool.h>
 #include "takt_gpio.h"
-
-
-/* ARM Cortex-M0+ SysTick registers */
-
-#define SYST_CSR (*(volatile uint32_t *)0xE000E010UL)
-#define SYST_RVR (*(volatile uint32_t *)0xE000E014UL)
-#define SYST_CVR (*(volatile uint32_t *)0xE000E018UL)
-
-
-/* Milliseconds elapsed since SysTick started */
-static volatile uint32_t g_milliseconds = 0U;
-
-/* Called automatically on each SysTick interrupt */
-void SysTick_Handler(void)
-{
-    g_milliseconds++;
-}
-
-
-#define CORE_CLOCK_HZ 12000000UL
-#define TICKS_PER_SECOND 1000UL
-
-static void systick_init(void)
-{
-    /* Disable SysTick before configuration */
-    SYST_CSR = 0U;
-
-    /* Set the reload value for a 1 ms interval */
-    SYST_RVR = (CORE_CLOCK_HZ / TICKS_PER_SECOND) - 1UL;
-
-    /* Clear the current counter */
-    SYST_CVR = 0U;
-
-    /* Enable core clock, interrupt, and counter */
-    SYST_CSR = (1UL << 2) |
-               (1UL << 1) |
-               (1UL << 0);
-}
+#include "takt_timer.h"
 
 
 #if !defined(__SOFT_FP__) && defined(__ARM_FP)
@@ -64,37 +28,43 @@ static void systick_init(void)
 
 
 
+#define TAKT_ASSUMED_CORE_CLOCK_HZ 12000000UL
+#define HEARTBEAT_INTERVAL_MS 500UL
+
 int main(void)
 {
+    /* Initialise GPIO hardware. */
+    takt_gpio_led_init();
 
-	takt_gpio_led_init();
+    /* Initialise the system timebase. */
+    if (!takt_timer_init(TAKT_ASSUMED_CORE_CLOCK_HZ))
+    {
+        /* Leave the LED OFF on configuration failure. */
+        takt_gpio_led_set(false);
 
-	/* Initialise the millisecond timer */
-	systick_init();
+        while (1)
+        {
+            /* Halt until reset. */
+        }
+    }
 
-	uint32_t last_toggle_ms = g_milliseconds;
-	uint8_t led_on = 0U;
+    uint32_t last_toggle_ms = takt_timer_millis();
+    bool led_on = false;
 
+    while (1)
+    {
+        uint32_t now_ms = takt_timer_millis();
 
+        if ((uint32_t)(now_ms - last_toggle_ms)
+                >= HEARTBEAT_INTERVAL_MS)
+        {
+            last_toggle_ms = now_ms;
 
+            led_on = !led_on;
+            takt_gpio_led_set(led_on);
+        }
 
-	while (1)
-	{
-	    uint32_t now = g_milliseconds;
-
-	    if ((uint32_t)(now - last_toggle_ms) >= 1000U)
-	    {
-	        last_toggle_ms = now;
-
-	        led_on = !led_on;
-
-	        takt_gpio_led_set(led_on != 0U);
-	    }
-
-	    /* Other work can execute here */
-	}
-
-
-
-
+        /* Future application activities run here. */
+    }
 }
+
